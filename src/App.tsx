@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Card, Group, Info, Radio, Row, Toggle } from './ui';
 import chevron from './assets/chevron.svg';
 import check from './assets/check.svg';
@@ -82,6 +82,15 @@ export default function App() {
     onChange: (v: boolean) => setCfg((c) => ({ ...c, [k]: v, umbralRiesgo: 'personalizado' })),
   });
   const setUmbral = (u: Umbral) => setCfg((c) => (u === 'personalizado' ? { ...c, umbralRiesgo: u } : { ...c, ...PRESETS[u], umbralRiesgo: u }));
+  const bioPrev = useRef({ faceMatchRenaper: true, pruebaDeVidaActiva: true, pruebaDeVidaPasiva: true });
+  const setBiometria = (v: boolean) =>
+    setCfg((c) => {
+      if (!v) {
+        bioPrev.current = { faceMatchRenaper: c.faceMatchRenaper, pruebaDeVidaActiva: c.pruebaDeVidaActiva, pruebaDeVidaPasiva: c.pruebaDeVidaPasiva };
+        return { ...c, biometria: false, faceMatchRenaper: false, pruebaDeVidaActiva: false, pruebaDeVidaPasiva: false };
+      }
+      return { ...c, biometria: true, ...bioPrev.current };
+    });
   const setK = <K extends keyof Cfg>(k: K, v: Cfg[K]) => setCfg((c) => ({ ...c, [k]: v }));
 
   const json = useMemo(() => JSON.stringify(toJson(cfg), null, 2), [cfg]);
@@ -215,7 +224,7 @@ export default function App() {
 
       <Group title="Persona y flujo" desc="Cómo se valida a la persona, qué datos se guardan y qué pasos ve.">
         <Card icon={scanFace} title="Biometría" desc="Prueba de vida y comparación del rostro con el documento."
-          action={<Toggle checked={cfg.biometria} onChange={(v) => setK('biometria', v)} />}>
+          action={<Toggle checked={cfg.biometria} onChange={setBiometria} />}>
           <Row title="Face match con RENAPER" desc="Compara el rostro con la foto registrada en RENAPER." {...bind('faceMatchRenaper')} disabled={!cfg.biometria} />
           <Row title="Prueba de vida activa" desc="Le pide a la persona un gesto: girar la cabeza, parpadear o sonreír." {...bind('pruebaDeVidaActiva')} disabled={!cfg.biometria} />
           <Row title="Prueba de vida pasiva" desc="Analiza el rostro sin pedirle ningún gesto." {...bind('pruebaDeVidaPasiva')} disabled={!cfg.biometria} />
